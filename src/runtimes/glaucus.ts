@@ -6,12 +6,11 @@ import { run } from "../webbundle.ts";
 import type { Runtime } from "./types.ts";
 
 const REPO = "https://github.com/shymohn99/Glaucus.git";
-const VERSION = "0.3.0";
-const COMMIT = "d04dac8be3adf1e37fbf355733057ab02e9bbdeb";
+const VERSION = "0.3.1";
+const COMMIT = "4767e5ca062d17efc6f7265dcf4565caf2443f4c";
 const CACHE = path.join(RUNTIME_DIR, "glaucus");
 const SOURCE = path.join(CACHE, COMMIT);
-// The entry point kept its original name in the v0.3.0 release.
-const ENTRY = "sumire.cjs";
+const ENTRY = "glaucus.cjs";
 
 function verifyCheckout(dir: string) {
   const head = execFileSync("git", ["rev-parse", "HEAD"], { cwd: dir, encoding: "utf8" }).trim();
