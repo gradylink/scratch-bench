@@ -12,6 +12,7 @@ import { penguinmodPort } from "./penguinmod-port.ts";
 import { rustVm } from "./rust-vm.ts";
 import { scratch } from "./scratch.ts";
 import { scratchEverywhere } from "./scratch-everywhere.ts";
+import { glaucus } from "./glaucus.ts";
 import { snailide } from "./snailide.ts";
 import { turbowarp } from "./turbowarp.ts";
 import { xyoCpp } from "./xyo.ts";
@@ -24,6 +25,7 @@ export const RUNTIMES: Runtime[] = [
   nitrobolt,
   penguinmod,
   scratchEverywhere,
+  glaucus,
   oscratchl,
   xyoCpp,
   rustVm,
