@@ -25,8 +25,8 @@ import type { Runtime, SetupInfo, Variant } from "./types.ts";
 // to use the source checkout and CMake build instead, or XYO_BIN to use a local binary.
 
 const REPO = process.env.XYO_REPO ?? "https://github.com/pnsk-lab/xyo-cpp.git";
-const RELEASE_API = process.env.XYO_RELEASE_API ??
-  "https://api.github.com/repos/pnsk-lab/xyo-cpp/releases/latest";
+const DEFAULT_RELEASE_API =
+  "https://api.github.com/repos/pnsk-lab/xyo-cpp/releases?per_page=100";
 const CLONE_DIR = path.join(RUNTIME_DIR, "xyo-cpp");
 const CACHE_DIR = path.join(RUNTIME_DIR, "xyo-build");
 const RELEASE_DIR = path.join(RUNTIME_DIR, "xyo-release");
@@ -71,6 +71,74 @@ const download = async (url: string): Promise<Uint8Array> => {
   return new Uint8Array(await response.arrayBuffer());
 };
 
+export type ReleaseAsset = { name: string; browser_download_url: string };
+export type ReleaseEntry = {
+  tag_name?: string;
+  draft?: boolean;
+  prerelease?: boolean;
+  assets?: ReleaseAsset[];
+};
+
+const nextLink = (header: string | null): string | null => {
+  if (!header) return null;
+  for (const part of header.split(",")) {
+    const match = part.match(/<([^>]+)>;\s*rel="next"/);
+    if (match?.[1]) return match[1];
+  }
+  return null;
+};
+
+export const selectRelease = (
+  payload: ReleaseEntry | ReleaseEntry[],
+  archiveName: string,
+): { version: string; archive: ReleaseAsset; sums: ReleaseAsset } | null => {
+  const isList = Array.isArray(payload);
+  const candidates = isList ? payload : [payload];
+  for (const release of candidates) {
+    if (isList && (release.draft || release.prerelease)) continue;
+    const version = release.tag_name;
+    const assets = release.assets ?? [];
+    const archive = assets.find((x) => x.name === archiveName);
+    const sums = assets.find((x) => x.name === "SHA256SUMS.txt");
+    if (version && archive && sums) {
+      return { version, archive, sums };
+    }
+  }
+  return null;
+};
+
+export const fetchRelease = async (
+  apiUrl: string,
+  archiveName: string,
+): Promise<{ version: string; archive: ReleaseAsset; sums: ReleaseAsset }> => {
+  let url: string | null = apiUrl;
+  for (let page = 0; page < 5 && url; page++) {
+    let response: Response;
+    let payload: ReleaseEntry | ReleaseEntry[];
+    try {
+      response = await fetch(url, {
+        headers: { "User-Agent": "scratch-bench/xyo-cpp-runtime" },
+      });
+      if (!response.ok) {
+        throw new Error(`download failed (${response.status}): ${url}`);
+      }
+      payload = await response.json() as ReleaseEntry | ReleaseEntry[];
+    } catch (e) {
+      throw new Error(
+        `could not read latest xyo-cpp release: ${
+          e instanceof Error ? e.message : String(e)
+        }`,
+      );
+    }
+    const selected = selectRelease(payload, archiveName);
+    if (selected) return selected;
+    url = Array.isArray(payload) ? nextLink(response.headers.get("link")) : null;
+  }
+  throw new Error(
+    `latest xyo-cpp release is missing ${archiveName} or SHA256SUMS.txt`,
+  );
+};
+
 const releaseBinary = async (offline: boolean): Promise<{
   binary: string;
   version: string;
@@ -106,28 +174,8 @@ const releaseBinary = async (offline: boolean): Promise<{
     );
   }
 
-  let release: {
-    tag_name?: string;
-    assets?: { name: string; browser_download_url: string }[];
-  };
-  try {
-    release = JSON.parse(new TextDecoder().decode(await download(RELEASE_API)));
-  } catch (e) {
-    throw new Error(
-      `could not read latest xyo-cpp release: ${
-        e instanceof Error ? e.message : String(e)
-      }`,
-    );
-  }
-  const version = release.tag_name;
-  const assets = release.assets ?? [];
-  const archive = assets.find((x) => x.name === archiveName);
-  const sums = assets.find((x) => x.name === "SHA256SUMS.txt");
-  if (!version || !archive || !sums) {
-    throw new Error(
-      `latest xyo-cpp release is missing ${archiveName} or SHA256SUMS.txt`,
-    );
-  }
+  const apiUrl = process.env.XYO_RELEASE_API ?? DEFAULT_RELEASE_API;
+  const { version, archive, sums } = await fetchRelease(apiUrl, archiveName);
   const result = cached();
   if (result && result.version === version) return result;
 
