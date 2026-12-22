@@ -15,6 +15,7 @@ import { scratchEverywhere } from "./scratch-everywhere.ts";
 import { snailide } from "./snailide.ts";
 import { turbowarp } from "./turbowarp.ts";
 import { xyoCpp } from "./xyo.ts";
+import { xyoScratch2wasm } from "./xyo-scratch2wasm.ts";
 import type { Runtime } from "./types.ts";
 
 export const RUNTIMES: Runtime[] = [
@@ -26,6 +27,7 @@ export const RUNTIMES: Runtime[] = [
   scratchEverywhere,
   oscratchl,
   xyoCpp,
+  xyoScratch2wasm,
   rustVm,
   gandi,
   penguinmodPort,
