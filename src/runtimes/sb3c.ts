@@ -97,7 +97,7 @@ export const sb3c: Runtime = {
     if (!built) {
       if (!own || !fs.existsSync(path.join(dir, "node_modules"))) {
         await run([
-          "npm", "ci", "--ignore-scripts", "--no-audit", "--no-fund",
+          "npm", "ci", "--include=dev", "--ignore-scripts", "--no-audit", "--no-fund",
           ...(offline ? ["--offline"] : []),
         ], dir);
       }
@@ -121,12 +121,16 @@ export const sb3c: Runtime = {
       "-std=gnu11", "-O2", `-I${path.join(dir, "runtime")}`, "-c", OUTPUT_SHIM, "-o", shim,
     ], ROOT_DIR);
 
+    // sb3c compiles its C runtime into every program, so a change to that is a new program too.
+    const sources = createHash("sha1").update(fs.readFileSync(compiler))
+      .update(fs.readFileSync(OUTPUT_SHIM));
+    const runtime = path.join(dir, "runtime");
+    for (const f of (fs.readdirSync(runtime, { recursive: true }) as string[]).sort()) {
+      if (/\.[ch]$/.test(f)) sources.update(f).update(fs.readFileSync(path.join(runtime, f)));
+    }
+
     const { version } = await Bun.file(path.join(dir, "package.json")).json();
-    ready = {
-      compiler,
-      shim,
-      key: `${commit}:${fs.statSync(compiler).mtimeMs}:${fs.readFileSync(OUTPUT_SHIM, "utf8")}`,
-    };
+    ready = { compiler, shim, key: sources.digest("hex") };
     return {
       version: `${version}+${commit.slice(0, 7)}`,
       detail: { commit, repo: own ? dir : REPO },
