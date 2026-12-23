@@ -10,6 +10,7 @@ import { oscratchl } from "./oscratchl.ts";
 import { penguinmod } from "./penguinmod.ts";
 import { penguinmodPort } from "./penguinmod-port.ts";
 import { rustVm } from "./rust-vm.ts";
+import { sb3c } from "./sb3c.ts";
 import { scratch } from "./scratch.ts";
 import { scratchEverywhere } from "./scratch-everywhere.ts";
 import { snailide } from "./snailide.ts";
@@ -29,6 +30,7 @@ export const RUNTIMES: Runtime[] = [
   xyoCpp,
   xyoScratch2wasm,
   rustVm,
+  sb3c,
   gandi,
   penguinmodPort,
   clipcc,
