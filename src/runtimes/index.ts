@@ -2,6 +2,7 @@ import { zeroTwoEngine } from "./02engine.ts";
 import { clipcc } from "./clipcc.ts";
 import { codetorch } from "./codetorch.ts";
 import { electramod } from "./electramod.ts";
+import { fastwarp, fastwarpNative } from "./fastwarp.ts";
 import { forkphorus } from "./forkphorus.ts";
 import { gandi } from "./gandi.ts";
 import { mistwarp } from "./mistwarp.ts";
@@ -29,6 +30,8 @@ export const RUNTIMES: Runtime[] = [
   xyoCpp,
   xyoScratch2wasm,
   rustVm,
+  fastwarp,
+  fastwarpNative,
   gandi,
   penguinmodPort,
   clipcc,
